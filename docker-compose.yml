@@ -1,0 +1,46 @@
+services:
+  db-proxy:
+    build:
+      context: ./docker/proxy
+      dockerfile: Dockerfile
+    container_name: souilem-db-proxy
+    network_mode: host
+    command: socat TCP-LISTEN:15432,fork,reuseaddr TCP:127.0.0.1:5433
+    restart: always
+
+  redis-proxy:
+    build:
+      context: ./docker/proxy
+      dockerfile: Dockerfile
+    container_name: souilem-redis-proxy
+    network_mode: host
+    command: socat TCP-LISTEN:16379,fork,reuseaddr TCP:127.0.0.1:6379
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medusa-backend
+    ports:
+      - "127.0.0.1:3006:9000"
+    env_file:
+      - ./backend/.env
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./my-app
+      dockerfile: Dockerfile
+    container_name: medusa-frontend
+    ports:
+      - "127.0.0.1:3007:3000"
+    env_file:
+      - ./my-app/.env.local
+    depends_on:
+      - backend
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
